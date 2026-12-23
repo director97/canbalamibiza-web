@@ -88,12 +88,33 @@
     legal.insertAdjacentElement('afterend', cb);
   }
 
+  function ev(n, o) {
+    if (!on) return;
+    o = o || {};
+    o.idioma = lang;
+    o.transport_type = 'beacon';
+    gtag('event', n, o);
+  }
   d.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!on || !a) return;
-    var h = a.getAttribute('href'), n = /^tel:/.test(h) ? 'click_llamar' : /google\.[^/]+\/maps/.test(h) ? 'click_como_llegar' : /^mailto:/.test(h) ? 'click_email' : null;
-    if (n) gtag('event', n, { idioma: lang, transport_type: 'beacon' });
+    var h = a.getAttribute('href');
+    if (/^tel:/.test(h)) ev('phone_click');
+    else if (/wa\.me|whatsapp/.test(h)) ev('whatsapp_click');
+    else if (/google\.[^/]+\/maps/.test(h)) ev('directions_click');
+    else if (/^mailto:/.test(h)) ev('email_click');
+    else if (a.closest('.cats')) ev('menu_section', { seccion: h.replace('#m-', '') });
+    else if (a.hreflang && a.hreflang !== lang) ev('menu_language', { idioma_nuevo: a.hreflang });
   }, true);
+
+  /* view_menu: una vez por pagina, cuando la carta entra en pantalla */
+  var carta = d.getElementById('carta');
+  if (carta && 'IntersectionObserver' in w) {
+    var io = new IntersectionObserver(function (es) {
+      if (on && es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); ev('view_menu'); }
+    }, { rootMargin: '-30% 0px -30% 0px' });
+    io.observe(carta);
+  }
 
   var c = read();
   if (c === 'yes') start(); else if (c !== 'no') show();
